@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "table-image-ocr"
-version = "0.1.0"
+version = "0.2.0"
 description = "Split ruled table screenshots, OCR cells, and export Excel and CSV locally"
 requires-python = ">=3.10"
 dependencies = ["rapidocr==3.10.1", "onnxruntime>=1.20,<2", "opencv-python-headless>=4.5,<6", "numpy>=1.24,<3", "Pillow>=10,<13"]
@@ -13,7 +13,8 @@ dependencies = ["rapidocr==3.10.1", "onnxruntime>=1.20,<2", "opencv-python-headl
 table-ocr = "table_ocr:main"
 
 [tool.setuptools]
-py-modules = ["table_ocr", "xlsx_fallback"]
+py-modules = ["table_ocr", "xlsx_fallback", "regions"]
 
 [tool.setuptools.data-files]
 "share/table-image-ocr" = ["export_workbook.mjs"]
+"share/table-image-ocr/profiles" = ["profiles/energy-board.json", "profiles/commodity.json"]

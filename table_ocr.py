@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import bisect
 import csv
 import hashlib
 import json
@@ -182,6 +181,25 @@ def export_xlsx(data_path, engine='auto', preview=False):
     return 'stdlib'
 
 
+def auto_layout(image):
+    """Only select a board when both the aspect ratio and separating rules match."""
+    h, w = image.shape[:2]
+    if abs(w / h / (976 / 1280) - 1) > .025:
+        return {}
+    blue, green, red = cv2.split(cv2.resize(image, (976, 1280)).astype('int16'))
+    mask = (red - green > 45) & (red - blue > 35)
+    rules = [(340, 662), (507, 568), (770, 976), (985, 976), (1041, 662)]
+    if not all(mask[y-3:y+4, :end].mean(1).max() > .72 for y, end in rules):
+        return {}
+    if mask.mean() > .2:
+        return {}
+    profile = Path(__file__).with_name('profiles') / 'energy-board.json'
+    if not profile.is_file():
+        profile = Path(sys.prefix) / 'share/table-image-ocr/profiles/energy-board.json'
+    print('检测到多区能源报价表，使用 energy-board.json', flush=True)
+    return json.loads(profile.read_text(encoding='utf-8'))
+
+
 def process(args, source):
     start = time.time()
     image = read_image(source)
@@ -198,7 +216,10 @@ def process(args, source):
     out.mkdir(parents=True, exist_ok=True)
     from rapidocr import RapidOCR
     engine = RapidOCR(params={'EngineConfig.onnxruntime.intra_op_num_threads': args.threads})
-    layout = json.loads(Path(args.layout).read_text(encoding='utf-8')) if args.layout else {}
+    layout = json.loads(Path(args.layout).read_text(encoding='utf-8')) if args.layout else auto_layout(image)
+    if 'regions' in layout:
+        from regions import process_regions
+        return process_regions(args, source, image, out, source_hash, layout, corrections, engine, start)
     x_edges = layout.get('x_edges') or detect_columns(image)
     if layout.get('reference_size'):
         if not layout.get('x_edges') or not layout.get('y_edges'):
@@ -333,7 +354,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='切分有网格线的表格截图，逐格本地 OCR，导出 XLSX / CSV / JSON。')
     parser.add_argument('images', nargs='+', type=Path, help='PNG/JPG/WebP 图片；支持多张批量处理')
     parser.add_argument('-o','--output', default='outputs/ocr', help='结果目录')
-    parser.add_argument('--layout', help='可复用网格及表头配置 JSON')
+    parser.add_argument('--layout', help='单表或多分区网格 JSON，省略时尝试匹配内置能源报价版式')
     parser.add_argument('--header-rows', type=int, default=3, help='表头行数，默认 3')
     parser.add_argument('--corrections', help='仅适用于同一源图 SHA256 的人工核对值 JSON')
     parser.add_argument('--confidence', type=float, default=.97)
