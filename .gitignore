@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+__pycache__/
+*.egg-info/
+.runtime.json
+.codex-attachments/
+outputs/
+corrections/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.pytest_cache/
+build/
+dist/
