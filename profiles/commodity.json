@@ -1,4 +1,11 @@
 {
+  "match": {
+    "aspect_range": [1.85, 2.20],
+    "all_keywords": ["FEI", "MOPJ"],
+    "any_keywords": [["Brt Fut", "CP C4", "W-P/N", "LST-C/G"]],
+    "exclude_keywords": ["BZ VALUE", "PG内外价差"],
+    "priority": 50
+  },
   "header_rows": 3,
   "columns": [
     "Period",

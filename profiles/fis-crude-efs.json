@@ -1,0 +1,36 @@
+{
+  "match": {
+    "aspect_range": [1.45, 1.65],
+    "all_keywords": ["Brt Fut", "Brt SW", "BDSS"],
+    "any_keywords": [["Dtd/Dubai", "Other Diffs"]],
+    "exclude_keywords": ["PG内外价差", "VLSFO"],
+    "priority": 45
+  },
+  "reference_size": [709, 458],
+  "regions": [
+    {
+      "name": "Crude",
+      "x_edges": [0, 64, 126, 190, 256, 318, 380, 433, 514],
+      "y_edges": [0, 34, 62, 92, 113, 132, 151, 170, 189, 208, 227, 246, 265, 284, 303, 322, 341, 360, 379, 398, 417, 436, 455],
+      "merges": ["A1:B1"],
+      "numbers": ["C2", "B4:H22"],
+      "headers": ["A3:H3"]
+    },
+    {
+      "name": "EFS",
+      "x_edges": [514, 665, 709],
+      "y_edges": [55, 94, 113, 132, 151, 170, 189, 208, 227, 246],
+      "merges": ["A1:B1"],
+      "numbers": ["B2:B9"],
+      "headers": ["A1:B1"]
+    },
+    {
+      "name": "Other Diffs",
+      "x_edges": [514, 665, 709],
+      "y_edges": [254, 283, 303, 322, 341, 360, 379, 398],
+      "merges": ["A1:B1"],
+      "numbers": ["B2:B7"],
+      "headers": ["A1:B1"]
+    }
+  ]
+}

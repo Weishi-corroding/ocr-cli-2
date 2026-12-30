@@ -10,7 +10,17 @@
 ./table-ocr.ps1 "报价.jpg" -o outputs/board
 ```
 
-CLI 根据图片宽高比和五条红色分隔线的位置匹配 `profiles/energy-board.json`。匹配成功后按 PG、PG 月差与运费、原油与汇率、外盘月差、HSFO、内盘价差、VLSFO、INE SC 分成八张工作表。未匹配时走原来的期间单表流程。显式传入 `--layout` 会优先使用指定配置。
+CLI 会自动匹配内置模板（`templates.py` + `profiles/*.json`），无需每次手动传入 `--layout`：
+
+- `profiles/energy-board.json`：多区能源报价长图（8 张工作表，通过宽高比与红色分隔线快速匹配）
+- `profiles/commodity.json`：27 列标准 LPG/MOPJ 报价表
+- `profiles/bz-quote.json`：8 列 BZ/MOPJ/PX 美金报价表
+- `profiles/ecb-naphtha-curve.json` / `ecb-naphtha-curve-b.json`、`ecb-lpg-wide.json`、`ecb-naphtha-spread.json`、`ecb-enmore-lpg.json`：ECB-煜驰 各类石脑油与 LPG 报价表
+- `profiles/ginga-pg-pdh-3stack.json`、`ginga-cfr-window.json`：Ginga 3 段式汇总小表与无竖线交易窗口表
+- `profiles/fis-crude-efs.json`、`fis-fuel-oil-board.json`、`fis-products-2x2.json`、`fis-gasoil-3stack.json`、`fis-nwe-mopj.json`：FIS 各类原油、燃料油、成品油与石脑油报价表
+- `profiles/yitong-bz-morning.json`、`yitong-bz-evening.json`：易通纯苯早报/晚报（支持动态行高聚类）
+
+未匹配任何模板时走通用期间单表流程。显式传入 `--layout` 会优先使用指定配置。
 
 同版式图片可以整体缩放。若位置相同、仅分隔线颜色不同，可明确指定配置。裁边、加白边或增删行列会使切分位置偏移，请先调整配置并对照 `grid.png`。
 

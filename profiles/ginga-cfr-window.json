@@ -1,0 +1,32 @@
+{
+  "match": {
+    "aspect_range": [2.10, 2.75],
+    "all_keywords": ["CFR GINGA TRADING WINDOW"],
+    "any_keywords": [["CFRGINGA1", "DELIVERY STAMP"]],
+    "priority": 50
+  },
+  "reference_size": [1110, 456],
+  "regions": [
+    {
+      "name": "WINDOW_INFO",
+      "x_edges": [0, 180, 310, 420],
+      "y_edges": [26, 48, 70],
+      "headers": ["A1:A2"]
+    },
+    {
+      "name": "CFRGINGA1",
+      "x_edges": [0, 168, 308, 410, 505, 592, 652, 795, 985, 1110],
+      "y_edges": [128, 150, 171, 196, 220, 245],
+      "merges": ["D1:F1"],
+      "headers": ["A1:I2"],
+      "numbers": ["E4:F5"]
+    },
+    {
+      "name": "CFRGINGA2",
+      "x_edges": [0, 168, 308, 410, 505, 592, 652, 795, 985, 1110],
+      "y_edges": [247, 269, 290, 315, 344, 371, 399],
+      "merges": ["D1:F1"],
+      "headers": ["A1:I2"]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "match": {
+    "aspect_range": [1.80, 2.08],
+    "all_keywords": ["Live Naphtha Curve", "MOPJ", "NWE"],
+    "any_keywords": [["CRK Roll", "E/W BOX"]],
+    "exclude_keywords": ["C3 Spreads", "石脑油产业链"],
+    "priority": 45
+  },
+  "reference_size": [1338, 672],
+  "header_rows": 3,
+  "x_edges": [0, 80, 170, 264, 352, 444, 528, 616, 692, 776, 856, 940, 1040, 1142, 1245, 1338],
+  "columns": [
+    "Month",
+    "Brent Future",
+    "Brent Swap",
+    "MOPJ FP",
+    "MOPJ Month",
+    "MOPJ Spread",
+    "MOPJ/BRT($/mt)",
+    "MOPJ CRK($/bbl)",
+    "MOPJ CRK Roll",
+    "E/W $/mt",
+    "E/W BOX",
+    "NWE FP",
+    "NWE Spread",
+    "NWE CRK($/bbl)",
+    "NWE CRK Roll"
+  ],
+  "merges": ["B2:C2", "D2:I2", "J2:K2", "L2:O2"]
+}

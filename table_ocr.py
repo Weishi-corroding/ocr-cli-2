@@ -17,7 +17,11 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-PERIOD = re.compile(r"^(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[- ]?\d{2,4}|[QH][1-4][- ]?\d{2,4}|20\d{2})$", re.I)
+_MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+PERIOD = re.compile(
+    rf"^(?:{_MONTH}[- ]?\d{{2,4}}|{_MONTH}/{_MONTH}(?:[- ]?\d{{2,4}})?|[QH][1-4][- ]?\d{{2,4}}|[12]H[- ]?\d{{2,4}}|CAL[- ]?\d{{2,4}}|20\d{{2}}|BalMo)$",
+    re.I,
+)
 NUMBER = re.compile(r"^-?\d+(?:\.\d+)?$")
 
 
@@ -61,9 +65,13 @@ def detect_columns(image):
     edges = [round(np.mean(group)) for group in runs(candidates)]
     edges = [0] + [x for x in edges if 3 < x < width - 3] + [width]
     filtered = [edges[0]]
-    for x in edges[1:]:
+    for x in edges[1:-1]:
         if x - filtered[-1] >= 8:
             filtered.append(x)
+    if width - filtered[-1] < 8 and len(filtered) > 1:
+        filtered[-1] = width
+    else:
+        filtered.append(width)
     if len(filtered) < 3:
         raise ValueError('未检测到足够的垂直表格线，请用 --layout 指定 x_edges。')
     return filtered
@@ -85,6 +93,25 @@ def normalize(raw, numeric):
     return text, None
 
 
+def trim_border_lines(crop):
+    """Strip 1-2px dark border lines on crop edges without touching interior ink."""
+    if crop is None or not crop.size:
+        return crop
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    top, bottom, left, right = 0, h, 0, w
+    for _ in range(2):
+        if bottom - top > 4 and (gray[top, left:right] < 130).mean() > 0.7:
+            top += 1
+        if bottom - top > 4 and (gray[bottom - 1, left:right] < 130).mean() > 0.7:
+            bottom -= 1
+        if right - left > 4 and (gray[top:bottom, left] < 130).mean() > 0.7:
+            left += 1
+        if right - left > 4 and (gray[top:bottom, right - 1] < 130).mean() > 0.7:
+            right -= 1
+    return crop[top:bottom, left:right]
+
+
 def prepare_cell(crop, variant='color', scale=4):
     crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     if variant == 'binary':
@@ -95,7 +122,17 @@ def prepare_cell(crop, variant='color', scale=4):
 
 
 def recognize_cell(engine, crop, variant='color', multiline=False):
-    result = engine(prepare_cell(crop, variant), use_det=multiline, use_cls=False)
+    if crop is None or not crop.size or crop.shape[0] < 4 or crop.shape[1] < 4:
+        return '', 0.0
+    prepared = prepare_cell(crop, variant)
+    try:
+        result = engine(prepared, use_det=multiline, use_cls=False)
+    except Exception:
+        padded = cv2.copyMakeBorder(prepared, 16, 16, 16, 16, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+        try:
+            result = engine(padded, use_det=multiline, use_cls=False)
+        except Exception:
+            return '', 0.0
     if not result.txts:
         return '', 0.0
     if multiline:
@@ -104,7 +141,7 @@ def recognize_cell(engine, crop, variant='color', multiline=False):
 
 
 def has_ink(crop):
-    if not crop.size:
+    if crop is None or not crop.size or crop.shape[0] < 4 or crop.shape[1] < 4:
         return False
     gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     # Empty cells remain empty, including pale yellow/blue fills and zero values.
@@ -113,14 +150,35 @@ def has_ink(crop):
 
 def label_rows(engine, image, x_edges):
     width = x_edges[1]
-    crop = cv2.resize(image[:, 1:width-1], None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-    result = engine(crop, use_cls=False)
+    if width < 4:
+        raise ValueError('首列过窄，无法识别期间标签；请用 --layout 明确指定 x_edges 和 y_edges。')
+    col_slice = image[:, 1:width-1]
+    if col_slice.shape[1] < 2 or col_slice.shape[0] < 2:
+        raise ValueError('无法从首列识别期间标签；请用 --layout 明确指定 y_edges 和 header_rows。')
+    scales = [s for s in (4, 2, 1) if col_slice.shape[0] * s <= 3200] or [1]
+    result = None
+    used_scale = scales[0]
+    last_error = None
+    for scale in scales:
+        crop = cv2.resize(col_slice, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC) if scale != 1 else col_slice
+        try:
+            candidate = engine(crop, use_cls=False)
+            if candidate.boxes is not None and candidate.txts:
+                result = candidate
+                used_scale = scale
+                break
+        except Exception as error:
+            last_error = error
+    if result is None:
+        if last_error is not None:
+            raise ValueError(f'首列 OCR 失败（{last_error}）；请用 --layout 明确指定 y_edges 和 header_rows。') from last_error
+        raise ValueError('无法从首列识别期间标签；请用 --layout 明确指定 y_edges 和 header_rows。')
     found = []
     if result.boxes is not None:
         for text, score, box in zip(result.txts, result.scores, result.boxes):
             text = re.sub(r'\s+', '', text).replace('–', '-').replace('−', '-')
             if PERIOD.fullmatch(text):
-                found.append((float(np.mean(box[:, 1])) / 4, text, float(score)))
+                found.append((float(np.mean(box[:, 1])) / used_scale, text, float(score)))
     found.sort()
     if len(found) < 2:
         raise ValueError('无法从首列识别期间标签；请用 --layout 明确指定 y_edges 和 header_rows。')
@@ -181,23 +239,10 @@ def export_xlsx(data_path, engine='auto', preview=False):
     return 'stdlib'
 
 
-def auto_layout(image):
-    """Only select a board when both the aspect ratio and separating rules match."""
-    h, w = image.shape[:2]
-    if abs(w / h / (976 / 1280) - 1) > .025:
-        return {}
-    blue, green, red = cv2.split(cv2.resize(image, (976, 1280)).astype('int16'))
-    mask = (red - green > 45) & (red - blue > 35)
-    rules = [(340, 662), (507, 568), (770, 976), (985, 976), (1041, 662)]
-    if not all(mask[y-3:y+4, :end].mean(1).max() > .72 for y, end in rules):
-        return {}
-    if mask.mean() > .2:
-        return {}
-    profile = Path(__file__).with_name('profiles') / 'energy-board.json'
-    if not profile.is_file():
-        profile = Path(sys.prefix) / 'share/table-image-ocr/profiles/energy-board.json'
-    print('检测到多区能源报价表，使用 energy-board.json', flush=True)
-    return json.loads(profile.read_text(encoding='utf-8'))
+def auto_layout(image, engine=None):
+    """Auto-select a layout profile using templates.match_template."""
+    from templates import match_template
+    return match_template(image, engine)
 
 
 def process(args, source):
@@ -216,18 +261,39 @@ def process(args, source):
     out.mkdir(parents=True, exist_ok=True)
     from rapidocr import RapidOCR
     engine = RapidOCR(params={'EngineConfig.onnxruntime.intra_op_num_threads': args.threads})
-    layout = json.loads(Path(args.layout).read_text(encoding='utf-8')) if args.layout else auto_layout(image)
+    layout = json.loads(Path(args.layout).read_text(encoding='utf-8')) if args.layout else auto_layout(image, engine)
     if 'regions' in layout:
         from regions import process_regions
         return process_regions(args, source, image, out, source_hash, layout, corrections, engine, start)
     x_edges = layout.get('x_edges') or detect_columns(image)
+    if layout.get('columns') and not layout.get('x_edges'):
+        target_cols = len(layout['columns'])
+        while len(x_edges) - 1 > target_cols and len(x_edges) > 3:
+            widths = [b - a for a, b in zip(x_edges, x_edges[1:])]
+            median_w = float(np.median(widths))
+            left_w, right_w = widths[0], widths[-1]
+            left_blank = not has_ink(image[:, x_edges[0]:x_edges[1]])
+            right_blank = not has_ink(image[:, x_edges[-2]:x_edges[-1]])
+            if right_blank and (not left_blank or right_w <= left_w):
+                x_edges.pop()
+            elif left_blank and (not right_blank or left_w < right_w):
+                x_edges.pop(0)
+            elif min(left_w, right_w) < 0.6 * median_w:
+                x_edges.pop(1 if left_w < right_w else -2)
+            else:
+                break
     if layout.get('reference_size'):
-        if not layout.get('x_edges') or not layout.get('y_edges'):
-            raise ValueError('reference_size 必须同时配合完整 x_edges / y_edges。')
+        if not layout.get('x_edges'):
+            raise ValueError('reference_size 必须配合完整 x_edges。')
         reference_width, reference_height = layout['reference_size']
         x_edges = [round(x * width / reference_width) for x in x_edges]
-        y_edges = [round(y * height / reference_height) for y in layout['y_edges']]
-        labels = []
+        if layout.get('y_edges'):
+            y_edges = [round(y * height / reference_height) for y in layout['y_edges']]
+            labels = []
+        else:
+            data_edges, labels = label_rows(engine, image, x_edges)
+            count = layout.get('header_rows', args.header_rows)
+            y_edges = [round(i * data_edges[0] / count) for i in range(count)] + data_edges if count else data_edges
     elif layout.get('y_edges'):
         y_edges, labels = layout['y_edges'], []
     else:
@@ -265,7 +331,9 @@ def process(args, source):
             x0, x1 = x_edges[col:col+2]
             y0, y1 = y_edges[row:row+2]
             raw_crop = image[y0:y1, x0:x1]
-            crop = image[y0+2:y1-1, x0+2:x1-1]
+            dy0, dy1 = (3, 2) if (y1 - y0) >= 8 else (1, 1)
+            dx0, dx1 = (3, 2) if (x1 - x0) >= 8 else (1, 1)
+            crop = trim_border_lines(image[y0+dy0:y1-dy1, x0+dx0:x1-dx1])
             relative = f'cells/{address}.png'
             cv2.imencode('.png', raw_crop)[1].tofile(str(out / relative))
             numeric = row >= header_rows and col > 0

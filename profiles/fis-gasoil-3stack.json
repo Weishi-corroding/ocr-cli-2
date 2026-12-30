@@ -1,0 +1,40 @@
+{
+  "match": {
+    "aspect_range": [1.3, 1.56],
+    "all_keywords": ["Gasoil Outright", "Month Spread", "Gasoline"],
+    "any_keywords": [["ICE GO Futures", "RBOB Futures"]],
+    "exclude_keywords": ["PG内外价差"],
+    "priority": 45
+  },
+  "reference_size": [977, 682],
+  "regions": [
+    {
+      "name": "Gasoil_Outright",
+      "x_edges": [0, 95, 208, 306, 410, 518, 608, 702, 815],
+      "y_edges": [0, 24, 49, 73, 98, 122, 146, 170, 194, 218, 242, 265],
+      "numbers": ["B1:B2", "B5:H11"],
+      "headers": ["A3:H4"]
+    },
+    {
+      "name": "Month_Spread",
+      "x_edges": [0, 95, 208, 306, 410, 518],
+      "y_edges": [272, 297, 321, 344, 367, 391, 415],
+      "numbers": ["B3:E6"],
+      "headers": ["A1:E2"]
+    },
+    {
+      "name": "5GO",
+      "x_edges": [608, 702, 815],
+      "y_edges": [272, 297, 321, 344, 367, 391, 415],
+      "numbers": ["B2:B6"],
+      "headers": ["A1:B1"]
+    },
+    {
+      "name": "Gasoline",
+      "x_edges": [0, 95, 204, 306, 412, 505, 604, 702, 798, 890, 977],
+      "y_edges": [425, 452, 512, 537, 561, 585, 609, 633, 657, 682],
+      "numbers": ["B1", "B3:J9"],
+      "headers": ["A2:J2"]
+    }
+  ]
+}

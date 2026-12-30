@@ -1,0 +1,32 @@
+{
+  "match": {
+    "aspect_range": [0.58, 0.82],
+    "all_keywords": ["易通纯苯晚报"],
+    "any_keywords": [["货物类型", "Goods type"]],
+    "exclude_keywords": ["早报"],
+    "priority": 45
+  },
+  "reference_size": [1280, 1746],
+  "regions": [
+    {
+      "name": "人民币报价",
+      "x_edges": [40, 310, 565, 920, 1240],
+      "y_edges": [0, 100],
+      "dynamic_rows": true,
+      "y_start": 185,
+      "y_end": 905,
+      "numbers": [],
+      "headers": []
+    },
+    {
+      "name": "美金报价",
+      "x_edges": [40, 310, 565, 920, 1240],
+      "y_edges": [0, 100],
+      "dynamic_rows": true,
+      "y_start": 905,
+      "y_end": 1715,
+      "numbers": [],
+      "headers": []
+    }
+  ]
+}

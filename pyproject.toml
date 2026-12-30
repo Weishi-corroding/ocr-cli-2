@@ -13,8 +13,8 @@ dependencies = ["rapidocr==3.10.1", "onnxruntime>=1.20,<2", "opencv-python-headl
 table-ocr = "table_ocr:main"
 
 [tool.setuptools]
-py-modules = ["table_ocr", "xlsx_fallback", "regions"]
+py-modules = ["table_ocr", "xlsx_fallback", "regions", "templates"]
 
 [tool.setuptools.data-files]
 "share/table-image-ocr" = ["export_workbook.mjs"]
-"share/table-image-ocr/profiles" = ["profiles/energy-board.json", "profiles/commodity.json"]
+"share/table-image-ocr/profiles" = ["profiles/*.json"]

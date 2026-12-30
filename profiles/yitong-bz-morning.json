@@ -1,0 +1,32 @@
+{
+  "match": {
+    "aspect_range": [0.85, 1.15],
+    "all_keywords": ["纯苯", "上下游"],
+    "any_keywords": [["易通纯苯早报", "ENMORE"]],
+    "exclude_keywords": ["晚报"],
+    "priority": 45
+  },
+  "reference_size": [1880, 1790],
+  "regions": [
+    {
+      "name": "上下游",
+      "x_edges": [61, 201, 412, 570, 728, 904],
+      "y_edges": [0, 100],
+      "dynamic_rows": true,
+      "y_start": 216,
+      "y_end": 1735,
+      "numbers": [],
+      "headers": []
+    },
+    {
+      "name": "纯苯",
+      "x_edges": [904, 1062, 1344, 1502, 1660, 1818],
+      "y_edges": [0, 100],
+      "dynamic_rows": true,
+      "y_start": 216,
+      "y_end": 1520,
+      "numbers": [],
+      "headers": []
+    }
+  ]
+}

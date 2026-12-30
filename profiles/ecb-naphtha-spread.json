@@ -1,0 +1,19 @@
+{
+  "match": {
+    "aspect_range": [3.40, 4.20],
+    "all_keywords": ["石脑油产业链"],
+    "any_keywords": [["较昨日", "美元/吨"]],
+    "priority": 50
+  },
+  "reference_size": [1760, 464],
+  "regions": [
+    {
+      "name": "石脑油产业链价差",
+      "x_edges": [24, 365, 535, 710, 1030, 1390, 1736],
+      "y_edges": [15, 70, 120, 170, 224, 278, 332, 386, 440],
+      "merges": ["A1:F1"],
+      "headers": ["A1:F2"],
+      "numbers": ["B3:C8"]
+    }
+  ]
+}

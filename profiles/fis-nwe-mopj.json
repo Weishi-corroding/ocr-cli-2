@@ -1,0 +1,20 @@
+{
+  "match": {
+    "aspect_range": [1.08, 1.30],
+    "all_keywords": ["NWE Crk", "NWE Nap", "MOPJ"],
+    "any_keywords": [["EW", "MOPJ Crk"]],
+    "exclude_keywords": ["PG内外价差", "FEI"],
+    "priority": 45
+  },
+  "reference_size": [487, 410],
+  "regions": [
+    {
+      "name": "NWE_MOPJ",
+      "x_edges": [0, 80, 158, 236, 326, 405, 487],
+      "y_edges": [0, 20, 42, 67, 91, 116, 140, 165, 189, 214, 238, 263, 287, 312, 336, 361, 385, 410],
+      "merges": ["A1:D1"],
+      "numbers": ["F1", "B3:F17"],
+      "headers": ["A2:F2"]
+    }
+  ]
+}
